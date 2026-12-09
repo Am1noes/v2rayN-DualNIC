@@ -1,0 +1,513 @@
+<Window
+    x:Class="v2rayN.Views.DualNicSettingWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="clr-namespace:v2rayN.Converters"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    Title="双出口智能分流与校园网防泄漏"
+    Width="1020"
+    Height="780"
+    MinWidth="920"
+    MinHeight="700"
+    Background="{DynamicResource MaterialDesignPaper}"
+    FontFamily="{x:Static conv:MaterialDesignFonts.MyFont}"
+    ShowInTaskbar="False"
+    TextElement.FontFamily="{x:Static conv:MaterialDesignFonts.MyFont}"
+    TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+    TextOptions.TextFormattingMode="Display"
+    WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="12">
+        <!-- Bottom Action Bar -->
+        <DockPanel Margin="0,10,0,0" DockPanel.Dock="Bottom">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button
+                    x:Name="btnRefreshNics"
+                    Height="34"
+                    Margin="0,0,8,0"
+                    Click="btnRefreshNics_Click"
+                    Content="刷新网卡"
+                    Style="{StaticResource MaterialDesignOutlinedButton}" />
+                <Button
+                    x:Name="btnSelfTest"
+                    Height="34"
+                    Margin="0,0,8,0"
+                    Click="btnSelfTest_Click"
+                    Content="一键体检（分流与防泄漏）"
+                    Style="{StaticResource DefButton}" />
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    x:Name="btnSave"
+                    Width="130"
+                    Height="34"
+                    Margin="0,0,8,0"
+                    Click="btnSave_Click"
+                    Content="保存并生效"
+                    Style="{StaticResource DefButton}" />
+                <Button
+                    x:Name="btnCancel"
+                    Width="86"
+                    Height="34"
+                    Click="btnCancel_Click"
+                    Content="关闭"
+                    IsCancel="True"
+                    Style="{StaticResource MaterialDesignOutlinedButton}" />
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Top Mode Header & Master Switch -->
+                <materialDesign:Card Margin="0,0,0,10" Padding="12,10">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="开启双出口分流" />
+                                <ToggleButton
+                                    x:Name="togEnableDualNic"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon
+                                    Width="22"
+                                    Height="22"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center"
+                                    Foreground="#16A34A"
+                                    Kind="ShieldCheckOutline" />
+                                <TextBlock
+                                    x:Name="txtLiveMode"
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="Bold"
+                                    Text="正在读取网络状态..." />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock
+                            Margin="30,4,0,0"
+                            FontSize="12"
+                            Opacity="0.75"
+                            Text="支持任意组合：有线校园网 + Wi-Fi热点、校园网 Wi-Fi + 手机 USB 共享热点、双 Wi-Fi 或双有线（自动过滤虚拟机/VPN 网卡）。"
+                            TextWrapping="Wrap" />
+
+                        <!-- Campus Captive Portal Alert Bar -->
+                        <Border
+                            x:Name="pnlPortalBanner"
+                            Margin="0,8,0,0"
+                            Padding="10,6"
+                            Background="#1EF59E0B"
+                            BorderBrush="#88F59E0B"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Visibility="Collapsed">
+                            <DockPanel>
+                                <Button
+                                    x:Name="btnOpenPortal"
+                                    Height="28"
+                                    Padding="12,0"
+                                    Click="btnOpenPortal_Click"
+                                    Content="打开校园网认证页（绕过 Edge 报错）"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource DefButton}" />
+                                <TextBlock
+                                    x:Name="txtPortalHint"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Foreground="#D97706"
+                                    TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <!-- Role-Based Dual Exit Cards (Direct / Campus vs Proxy / Overseas) -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left Card: Domestic / Campus Exit -->
+                    <materialDesign:Card Grid.Column="0" Padding="12">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button
+                                    x:Name="btnCheckPortal"
+                                    Height="26"
+                                    Padding="8,0"
+                                    Click="btnCheckPortal_Click"
+                                    Content="校园网认证检测"
+                                    DockPanel.Dock="Right"
+                                    FontSize="11"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse
+                                        x:Name="dotDirectStatus"
+                                        Width="10"
+                                        Height="10"
+                                        Margin="0,0,6,0"
+                                        VerticalAlignment="Center"
+                                        Fill="#94A3B8" />
+                                    <TextBlock
+                                        FontSize="14"
+                                        FontWeight="Bold"
+                                        Text="国内 / 校园网出口" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock
+                                Margin="0,0,0,6"
+                                FontSize="12"
+                                Opacity="0.72"
+                                Text="用于访问国内网站、校园内网与「仅走国内」应用（绝不发送海外/代理流量）"
+                                TextWrapping="Wrap" />
+                            <ComboBox
+                                x:Name="cmbDirectNic"
+                                DisplayMemberPath="DisplayLabel"
+                                SelectionChanged="cmbNic_SelectionChanged"
+                                Style="{StaticResource DefComboBox}" />
+                            <TextBlock
+                                x:Name="txtDirectSummary"
+                                Margin="0,8,0,0"
+                                FontSize="12"
+                                Opacity="0.85"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </materialDesign:Card>
+
+                    <!-- Swap Button -->
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="8,0"
+                        VerticalAlignment="Center">
+                        <Button
+                            x:Name="btnSwapRoles"
+                            Width="44"
+                            Height="44"
+                            Padding="0"
+                            Click="btnSwapRoles_Click"
+                            Style="{StaticResource MaterialDesignOutlinedButton}"
+                            ToolTip="一键互换「国内/校园出口」与「海外/代理出口」">
+                            <materialDesign:PackIcon Width="22" Height="22" Kind="SwapHorizontal" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Right Card: Overseas / Proxy Exit -->
+                    <materialDesign:Card Grid.Column="2" Padding="12">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse
+                                        x:Name="dotProxyStatus"
+                                        Width="10"
+                                        Height="10"
+                                        Margin="0,0,6,0"
+                                        VerticalAlignment="Center"
+                                        Fill="#94A3B8" />
+                                    <TextBlock
+                                        FontSize="14"
+                                        FontWeight="Bold"
+                                        Text="海外 / 代理出口" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock
+                                Margin="0,0,0,6"
+                                FontSize="12"
+                                Opacity="0.72"
+                                Text="支持手机 Wi-Fi 热点、手机 USB 共享热点、外置网卡等（断开即自动暂停防漏）"
+                                TextWrapping="Wrap" />
+                            <ComboBox
+                                x:Name="cmbProxyNic"
+                                DisplayMemberPath="DisplayLabel"
+                                SelectionChanged="cmbNic_SelectionChanged"
+                                Style="{StaticResource DefComboBox}" />
+                            <TextBlock
+                                x:Name="txtProxySummary"
+                                Margin="0,8,0,0"
+                                FontSize="12"
+                                Opacity="0.85"
+                                TextWrapping="Wrap" />
+
+                            <!-- Wi-Fi Hotspot SSID Lock Bar (visible when Proxy NIC is Wi-Fi or lock is set) -->
+                            <Border
+                                x:Name="pnlSsidLock"
+                                Margin="0,8,0,0"
+                                Padding="8,6"
+                                Background="#1438BDF8"
+                                CornerRadius="6"
+                                Visibility="Collapsed">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button
+                                            x:Name="btnLockCurrentSsid"
+                                            Height="24"
+                                            Margin="0,0,6,0"
+                                            Padding="8,0"
+                                            Click="btnLockCurrentSsid_Click"
+                                            Content="锁定当前热点"
+                                            FontSize="11"
+                                            Style="{StaticResource DefButton}" />
+                                        <Button
+                                            x:Name="btnClearSsidLock"
+                                            Height="24"
+                                            Padding="8,0"
+                                            Click="btnClearSsidLock_Click"
+                                            Content="解除"
+                                            FontSize="11"
+                                            Style="{StaticResource MaterialDesignOutlinedButton}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        x:Name="txtSsidLockInfo"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </materialDesign:Card>
+                </Grid>
+
+                <!-- Visual Per-App Routing Card (Beginner Friendly!) -->
+                <materialDesign:Card Margin="0,0,0,10" Padding="12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button
+                                    x:Name="btnRefreshApps"
+                                    Height="28"
+                                    Margin="0,0,6,0"
+                                    Padding="10,0"
+                                    Click="btnRefreshApps_Click"
+                                    Content="刷新运行中软件"
+                                    FontSize="12"
+                                    Style="{StaticResource MaterialDesignOutlinedButton}" />
+                                <Button
+                                    x:Name="btnAddExeFile"
+                                    Height="28"
+                                    Padding="10,0"
+                                    Click="btnAddExeFile_Click"
+                                    Content="+ 添加本地软件 (.exe)"
+                                    FontSize="12"
+                                    Style="{StaticResource DefButton}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock
+                                    FontSize="14"
+                                    FontWeight="Bold"
+                                    Text="应用分流（直观给每个软件选网络）" />
+                                <TextBlock
+                                    FontSize="12"
+                                    Opacity="0.72"
+                                    Text="「智能分流」= 国内走国内网、海外走代理网；「强制走海外」= 全部走代理出口；「仅走国内/校园」= 仅允许国内与校园网，海外自动拦截防漏。" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,8">
+                            <ComboBox
+                                x:Name="cmbAppFilter"
+                                Width="140"
+                                Margin="8,0,0,0"
+                                DockPanel.Dock="Right"
+                                SelectedIndex="0"
+                                SelectionChanged="cmbAppFilter_SelectionChanged"
+                                Style="{StaticResource DefComboBox}">
+                                <ComboBoxItem Content="全部软件" />
+                                <ComboBoxItem Content="仅看已指定分流" />
+                                <ComboBoxItem Content="仅看运行中" />
+                            </ComboBox>
+                            <TextBox
+                                x:Name="txtAppSearch"
+                                Padding="8,5"
+                                materialDesign:HintAssist.Hint="搜索软件名称或进程名（如 微信、Steam、Cursor、浏览器...）"
+                                TextChanged="txtAppSearch_TextChanged" />
+                        </DockPanel>
+
+                        <ListBox
+                            x:Name="lbApps"
+                            Height="250"
+                            HorizontalContentAlignment="Stretch"
+                            BorderBrush="#22808080"
+                            BorderThickness="1"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="2,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Real App Icon (with fallback icon) -->
+                                        <Grid Grid.Column="0" Width="26" Height="26" VerticalAlignment="Center">
+                                            <materialDesign:PackIcon
+                                                Width="22"
+                                                Height="22"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Opacity="0.55"
+                                                Kind="ApplicationOutline" />
+                                            <Image
+                                                Width="24"
+                                                Height="24"
+                                                Source="{Binding IconImage}"
+                                                Stretch="Uniform" />
+                                        </Grid>
+
+                                        <!-- Friendly App Name & Subtitle -->
+                                        <StackPanel Grid.Column="1" Margin="6,0,10,0" VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Text="{Binding DisplayName}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                FontSize="11"
+                                                Opacity="0.68"
+                                                Text="{Binding Subtitle}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+
+                                        <!-- Simple 3-Way Choice Buttons -->
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                                            <RadioButton
+                                                Margin="0,0,8,0"
+                                                Content="智能分流"
+                                                GroupName="{Binding RadioGroup}"
+                                                IsChecked="{Binding IsSmart, Mode=TwoWay}" />
+                                            <RadioButton
+                                                Margin="0,0,8,0"
+                                                Content="强制走海外"
+                                                Foreground="#0284C7"
+                                                FontWeight="SemiBold"
+                                                GroupName="{Binding RadioGroup}"
+                                                IsChecked="{Binding IsProxy, Mode=TwoWay}" />
+                                            <RadioButton
+                                                Content="仅走国内/校园"
+                                                Foreground="#16A34A"
+                                                FontWeight="SemiBold"
+                                                GroupName="{Binding RadioGroup}"
+                                                IsChecked="{Binding IsDirect, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <!-- Plain-Chinese Self-Test Results Card -->
+                <materialDesign:Card Margin="0,0,0,10" Padding="12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Text="一键体检结果" />
+                            <TextBlock
+                                x:Name="txtTestHint"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Opacity="0.75"
+                                Text="点击底部「一键体检」查看国内网、海外代理、校园网认证与防泄漏核查结果。" />
+                        </DockPanel>
+                        <DataGrid
+                            x:Name="dgSelfTest"
+                            MaxHeight="175"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            IsReadOnly="True"
+                            Visibility="Collapsed">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="210" Binding="{Binding Name}" Header="体检项目" />
+                                <DataGridTextColumn Width="60" Binding="{Binding StatusText}" Header="结果" />
+                                <DataGridTextColumn Width="70" Binding="{Binding DurationMs, StringFormat={}{0} ms}" Header="耗时" />
+                                <DataGridTextColumn Width="*" Binding="{Binding Detail}" Header="说明" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </materialDesign:Card>
+
+                <!-- Advanced Settings (Collapsed by Default for Non-Technical Users) -->
+                <Expander
+                    Header="高级设置（专家选项，小白保持默认即可）"
+                    IsExpanded="False">
+                    <materialDesign:Card Margin="0,6,0,0" Padding="12">
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,10">
+                                <CheckBox
+                                    x:Name="chkStrictZeroLeak"
+                                    Margin="0,0,20,6"
+                                    FontWeight="SemiBold"
+                                    Content="校园网零泄漏严格保护（代理口断开/切回校园Wi-Fi时强阻断海外与测速，推荐始终开启）" />
+                                <CheckBox
+                                    x:Name="chkMetricGuard"
+                                    Margin="0,0,20,6"
+                                    Content="跃点防漏保护（双出口在线时临时令代理口跃点优先，退出自动还原）" />
+                                <CheckBox
+                                    x:Name="chkUseCampusDnsForCn"
+                                    Margin="0,0,20,6"
+                                    Content="国内域名也优先使用校园网 DHCP DNS" />
+                                <CheckBox
+                                    x:Name="chkBlockQuic"
+                                    Margin="0,0,20,6"
+                                    Content="屏蔽 UDP/443 (QUIC)" />
+                                <CheckBox
+                                    x:Name="chkNotify"
+                                    Margin="0,0,20,6"
+                                    Content="切网/断网时发送通知提醒" />
+                            </WrapPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Margin="0,0,0,4" FontWeight="SemiBold" Text="禁止走代理的校园网 Wi-Fi 名称 (SSID)" />
+                                    <TextBox
+                                        x:Name="txtCampusSsids"
+                                        Height="74"
+                                        AcceptsReturn="True"
+                                        FontFamily="Consolas"
+                                        ToolTip="如果代理口不小心连到这些 Wi-Fi 名称，会立即暂停代理防泄漏"
+                                        VerticalScrollBarVisibility="Auto" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Margin="0,0,0,4" FontWeight="SemiBold" Text="校园网/内网域名后缀（每行一个）" />
+                                    <TextBox
+                                        x:Name="txtCampusDomains"
+                                        Height="74"
+                                        AcceptsReturn="True"
+                                        FontFamily="Consolas"
+                                        VerticalScrollBarVisibility="Auto" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Margin="0,0,0,4" FontWeight="SemiBold" Text="校园网/内网 CIDR 网段（每行一个）" />
+                                    <TextBox
+                                        x:Name="txtCampusCidrs"
+                                        Height="74"
+                                        AcceptsReturn="True"
+                                        FontFamily="Consolas"
+                                        VerticalScrollBarVisibility="Auto" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </materialDesign:Card>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
